@@ -11,6 +11,7 @@ import {
   TREE_SAND_VERT, TREE_SAND_FRAG, createNeedleStarTexture,
 } from './shaders.js';
 import { createFrost, LAND } from './frost.js';
+import { createAurora } from './aurora.js';
 import { createStarEffects } from './effects.js';
 import { createSantaSystem } from './santa.js';
 
@@ -72,6 +73,10 @@ export function createStarlightScene(container, onPhotoClick) {
   const treePoints = new THREE.Points(treeGeo, treeMat);
   treePoints.frustumCulled = false;
   root.add(treePoints);
+  const aurora = createAurora(scene,root,treeGeo,dpr);
+  const frostPositions = shapes.tree;
+  let polar = false;
+  aurora.enable(false);
 
   // 4. 动态满钻雪花相框小吊坠（支持 0 张空相册、文件夹自动扫图、网页随时多选追加）
   const photoGroup = new THREE.Group();
@@ -168,7 +173,17 @@ export function createStarlightScene(container, onPhotoClick) {
   let activeTheme = 'silver', activeShape = 'tree', introTime = 0, introLandedBurst = false;
   let morphTime = 0;
 
+  function setStyle(style) {
+    polar = style === 'aurora';
+    document.body.dataset.style = polar ? 'aurora' : 'frost';
+    shapes.tree = polar ? aurora.positions : frostPositions;
+    frost.enable(!polar);
+    aurora.enable(polar);
+    replayIntro();
+  }
+
   function replayIntro() {
+    aurora.reset();
     introTime = 0;
     introLandedBurst = false;
     treeMat.uniforms.uGrow.value = 0;
@@ -178,7 +193,8 @@ export function createStarlightScene(container, onPhotoClick) {
     ctrl.zoom = ctrl.targetZoom = 30.2;
     effects.resetTrail();
     photoGroup.children.forEach((cg) => cg.scale.setScalar(0.001));
-    if (activeShape !== 'tree') setShape('tree');
+    activeShape = 'tree';
+    targetPos = shapes.tree;
     curPos.set(shapes.tree);
     treeGeo.attributes.position.needsUpdate = true;
     morphTime = 0;
@@ -199,6 +215,7 @@ export function createStarlightScene(container, onPhotoClick) {
     scene.fog.color.set(th.sceneBg);
 
     frost.setTheme(th);
+    aurora.setTheme(th);
     santa.setTheme(th);
     effects.setEffectTheme(key, th);
 
@@ -218,8 +235,8 @@ export function createStarlightScene(container, onPhotoClick) {
     targetPos = shapes[key];
     const isTree = key === 'tree';
     morphTime = 2.25;
-    if (!isTree && introTime < LEAD_END) {
-      introTime = LEAD_END + 1.5;
+    if (!isTree && introTime < (polar?20.5:LEAD_END)) {
+      introTime = polar?20.5:LEAD_END + 1.5;
       treeMat.uniforms.uGrow.value = 1;
       introLandedBurst = true;
     }
@@ -282,30 +299,45 @@ export function createStarlightScene(container, onPhotoClick) {
     const dt = Math.min(delta, 0.05);
     const elapsed = clock.elapsedTime;
     introTime += Math.min(delta, 0.4);
-    if(reduced.matches) introTime = Math.max(introTime, 10.5);
+    if(reduced.matches) introTime = Math.max(introTime, polar?20.5:10.5);
 
     treeMat.uniforms.uTime.value = elapsed;
     treeMat.uniforms.uBeat.value = ctrl.beat;
-    const grow = THREE.MathUtils.clamp((introTime-LAND)/(LEAD_END-LAND),0,1);
+    const isTree = activeShape==='tree';
+    const grow = polar ? THREE.MathUtils.clamp((introTime-4.7)/5,0,1) :
+      THREE.MathUtils.clamp((introTime-LAND)/(LEAD_END-LAND),0,1);
     treeMat.uniforms.uGrow.value = grow;
     treeMat.uniforms.uSweep.value = 1.2 * grow;
-    treePoints.visible = grow > 0;
-    if (introTime >= LAND && !introLandedBurst && activeShape === 'tree' && !reduced.matches) {
+    treePoints.material = polar && isTree ? aurora.material : treeMat;
+    treePoints.visible = polar || grow > 0;
+    if (!polar && introTime >= LAND && !introLandedBurst && isTree && !reduced.matches) {
       introLandedBurst = true;
       effects.emitSparkBurst(0, TREE_BASE_Y + TREE_HEIGHT + 1.32, 0, 220, 2.25, 0.5);
     }
 
     // 缓缓优雅自转
     if(introTime<=LEAD_END) spinAngle=0;
-    if (ctrl.autoSpin && !reduced.matches && introTime > LEAD_END) spinAngle += dt * .084;
+    if (ctrl.autoSpin && !reduced.matches && introTime > LEAD_END && !(polar && isTree)) spinAngle += dt * .084;
     ctrl.rotY += (ctrl.targetRotY - ctrl.rotY) * 0.08;
     ctrl.rotX += (ctrl.targetRotX - ctrl.rotX) * 0.08;
     ctrl.zoom += (ctrl.targetZoom - ctrl.zoom) * 0.08;
     root.rotation.set(ctrl.rotX, ctrl.rotY+spinAngle, 0);
-    frost.update(reduced.matches?10.5:introTime,camera.aspect,activeShape==='tree',ctrl.beat,spinAngle);
-    camera.position.z = ctrl.zoom * Math.max(1, .765/camera.aspect);
-    camera.position.y = 1.75 + 0.115*camera.position.z;
-    camera.lookAt(0, 1.75, 0);
+    let magic=false;
+    if (polar) {
+      const wide = camera.aspect > 1.4;
+      const fit = Math.max(wide?27.4:34.6,17.7/camera.aspect);
+      const mid = wide ? 2.52 : 2.03-fit*.039;
+      camera.position.z=ctrl.zoom*fit/30.2;
+      camera.position.y=mid+.043*camera.position.z;
+      camera.lookAt(0,mid,0);
+      camera.updateMatrixWorld();
+      magic=aurora.update(introTime,camera,isTree,ctrl.beat);
+    } else {
+      frost.update(reduced.matches?10.5:introTime,camera.aspect,isTree,ctrl.beat,spinAngle);
+      camera.position.z = ctrl.zoom * Math.max(1, .765/camera.aspect);
+      camera.position.y = 1.75 + 0.115*camera.position.z;
+      camera.lookAt(0, 1.75, 0);
+    }
 
     invRootQuat.copy(root.quaternion).invert();
 
@@ -323,7 +355,8 @@ export function createStarlightScene(container, onPhotoClick) {
       const dst = activeShape === 'tree' ? cg.userData.treePos : cg.userData.nebulaPos;
       cg.position.lerp(dst, speed * 0.9);
       cg.position.y += Math.sin(elapsed * 1.3 + idx) * 0.0016;
-      const shouldShow = grow >= cg.userData.heightNorm && idx !== hiddenPhotoIdx;
+      const threshold = polar ? 1-cg.userData.heightNorm : cg.userData.heightNorm;
+      const shouldShow = !magic && grow >= threshold && idx !== hiddenPhotoIdx;
       const goal = shouldShow ? targetPhotoScale : 0.001;
       cg.scale.setScalar(THREE.MathUtils.lerp(cg.scale.x, goal, Math.min(1, dt * 6.0)));
       cg.quaternion.copy(invRootQuat).multiply(camera.quaternion);
@@ -337,7 +370,7 @@ export function createStarlightScene(container, onPhotoClick) {
   animate();
 
   return {
-    setTheme, setShape, setPhotosVisible, setPhotoHiddenIndex, getPhotoScreenOffset, replayIntro, rebuildPhotos,
+    setStyle, setTheme, setShape, setPhotosVisible, setPhotoHiddenIndex, getPhotoScreenOffset, replayIntro, rebuildPhotos,
     triggerDiamondRain: () => effects.triggerDiamondRain(8.0),
     triggerSanta: () => santa.launchSanta(),
     spawnFirework: () => effects.spawnFirework(),

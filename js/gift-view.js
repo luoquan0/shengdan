@@ -2,33 +2,36 @@ import { createStarlightScene } from './scene.js';
 import { THEMES } from './config.js';
 
 // Keep the dedication out of plain sight without sending it to a server.
-export function giftHash({theme, name}) {
-  const bytes = new TextEncoder().encode(JSON.stringify([theme, name]));
+export function giftHash({theme, name, style}) {
+  const payload = style === 'aurora' ? [theme, name, style] : [theme, name];
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
   const token = btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `#gift=1.${token}`;
+  return `#gift=${style === 'aurora' ? 2 : 1}.${token}`;
 }
 
 export function readGift(data) {
   const params = new URLSearchParams(data);
   let theme = params.get('gift');
   let name = params.get('to') || '';
-  if (theme?.startsWith('1.')) {
+  let style = params.get('style');
+  if (/^[12]\./.test(theme)) {
     try {
       const token = theme.slice(2);
       if (!/^[A-Za-z0-9_-]{1,512}$/.test(token)) throw Error('Invalid gift');
       const binary = atob(token.replace(/-/g, '+').replace(/_/g, '/'));
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-      const pair = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
-      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(v => typeof v === 'string')) {
+      const fields = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
+      if (!Array.isArray(fields) || fields.length !== Number(theme[0])+1 || !fields.every(v => typeof v === 'string')) {
         throw Error('Invalid gift');
       }
-      [theme, name] = pair;
+      [theme, name, style] = fields;
     } catch {
-      return {theme:'silver', name:''};
+      return {theme:'silver', name:'', style:'frost'};
     }
   }
   return {
+    style: style === 'aurora' ? 'aurora' : 'frost',
     theme: Object.hasOwn(THEMES, theme) ? theme : 'silver',
     name: name.replace(/[\r\n\t]/g, ' ').trim().slice(0, 32),
   };
@@ -38,7 +41,7 @@ export function createLettering() {
   const name = document.getElementById('dedication');
   const title = document.getElementById('greeting');
   function fit() {
-    const max = Math.min(innerWidth - 32, innerHeight * .72);
+    const max = Math.min(innerWidth - 32, title.parentElement.clientWidth, innerHeight * .72);
     for (const line of [title, name]) {
       if (line.hidden) continue;
       line.style.fontSize = '';
@@ -47,6 +50,7 @@ export function createLettering() {
     }
   }
   window.addEventListener('resize', fit);
+  new ResizeObserver(fit).observe(title.parentElement);
   document.fonts.addEventListener('loadingdone', fit);
   return text => {
     name.textContent = text.trim();
@@ -64,9 +68,9 @@ export function openGift(data) {
     if (location.hash.startsWith('#gift=') && new URLSearchParams(value).has('to')) {
       history.replaceState(history.state, '', giftHash(gift));
     }
+    app.setStyle(gift.style);
     write(gift.name);
     app.setTheme(gift.theme);
-    app.replayIntro();
   }
   load(data);
   window.addEventListener('hashchange', () => {

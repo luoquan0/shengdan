@@ -29,7 +29,7 @@
 
   <!-- 底部极简悬浮微光圆钮 -->
   <nav class="bottom-bar" id="bottomBar" aria-label="快捷控制">
-    <button class="orb-btn" id="replayBtn" title="重播雪花开场 (R)">↻</button>
+    <button class="orb-btn" id="replayBtn" title="重播开场 (R)">↻</button>
     <button class="orb-btn active" data-shape-quick="tree" title="星钻圣诞树">▲</button>
     <button class="orb-btn" data-shape-quick="ring" title="璀璨星环">◎</button>
     <button class="orb-btn" data-shape-quick="nebula" title="散落星云">✧</button>
@@ -42,6 +42,13 @@
     <div class="dock-head">
       <span class="dock-title">圣诞树设置</span>
       <button class="dock-close" id="closeDockBtn" title="收起设置">收起</button>
+    </div>
+    <div class="dock-section">
+      <div class="dock-label">开场与树型</div>
+      <div class="pill-grid" id="styleGroup">
+        <button class="pill" data-style="aurora">极光星尘</button>
+        <button class="pill" data-style="frost">雪花点水</button>
+      </div>
     </div>
     <div class="dock-section">
       <label class="dock-label" for="recipient">送给谁</label>
@@ -61,7 +68,7 @@
       <button id="downloadGift" class="action-btn">下载动画贺卡</button>
       <button id="copyGift" class="action-btn" hidden>复制分享链接</button>
       <input id="giftUrl" readonly hidden aria-label="分享链接" />
-      <small>分享包含题字和配色，不含本机照片与手记。</small>
+      <small>分享包含开场、树型、题字和配色，不含本机照片与手记。</small>
     </div>
 
     <div class="dock-section">
@@ -77,7 +84,7 @@
     <div class="dock-section">
       <div class="dock-label">仪式与彩蛋</div>
       <div class="action-col">
-        <button class="action-btn" id="replayDockBtn">↺ 重播雪花开场</button>
+        <button class="action-btn" id="replayDockBtn">↺ 重播当前开场</button>
         <button class="action-btn" id="rainBtn">☄ 钻石银河雨（左滑）</button>
         <button class="action-btn" id="santaBtn">🎅 圣诞老人洒礼物</button>
         <button class="action-btn" id="wishBtn">★ 放飞许愿星</button>

@@ -100,6 +100,7 @@ function snowfall(scene, uniforms) {
   });
   const obj=new THREE.Points(geo,material);
   obj.frustumCulled=false;scene.add(obj);
+  return obj;
 }
 
 function makeCrownBurst(root,uniforms){
@@ -225,7 +226,7 @@ export function createFrost(scene, root, dpr) {
   const trail=createTail(tail,uniforms);
   const impacts=[makeRipple(group,uniforms,LEFT,.095),makeRipple(group,uniforms,RIGHT,-.09)];
   const burst=makeCrownBurst(group,uniforms);
-  snowfall(scene,uniforms);
+  const snow=snowfall(scene,uniforms);
   const path = new THREE.CatmullRomCurve3(Array.from({length:481},(_,i)=>spiral(i/480,v())));
   const threads=[.023,.056,.126].map((width,i)=>{
     const mat=new THREE.MeshBasicMaterial({...blend,opacity:0});
@@ -244,6 +245,7 @@ export function createFrost(scene, root, dpr) {
   const dedication=document.getElementById('dedication');
   const reveal=(el,t)=>el.style.clipPath=`inset(0 ${(1-sat(t))*100}% 0 0)`;
   return {
+    enable(value){ snow.visible=group.visible=value; },
     setTheme(th){
       uniforms.tint.value.set(th.accent).lerp(new THREE.Color(0xffffff),.26);
       flake.material.color.set(th.starTint);

@@ -83,10 +83,27 @@ const storageKey = 'frost-gift-v1';
 let saved = '';
 try { saved = localStorage.getItem(storageKey) || ''; } catch { /* Private browsing */ }
 const gift = readGift(saved);
+if (!saved || !new URLSearchParams(saved).has('style')) gift.style = 'aurora';
 const writeName = createLettering();
 const recipient = $('recipient');
 recipient.value = gift.name;
-writeName(gift.name);
+function chooseStyle(style) {
+  gift.style = style;
+  document.querySelectorAll('#styleGroup .pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.style === style);
+    b.setAttribute('aria-pressed', String(b.dataset.style === style));
+  });
+  app.setStyle(style);
+  writeName(recipient.value);
+  $('giftUrl').hidden = true;
+}
+chooseStyle(gift.style);
+$('styleGroup').addEventListener('click', e => {
+  const btn = e.target.closest('[data-style]');
+  if (!btn) return;
+  selectShape('tree');
+  chooseStyle(btn.dataset.style);
+});
 function chooseTheme(theme) {
   gift.theme = theme;
   document.querySelectorAll('#themeGroup .pill').forEach(b => {
@@ -107,10 +124,10 @@ recipient.oninput = () => {
   $('giftUrl').hidden = true;
 };
 function currentGift() {
-  return new URLSearchParams({gift:gift.theme, to:recipient.value.trim()});
+  return new URLSearchParams({gift:gift.theme, to:recipient.value.trim(), style:gift.style});
 }
 $('saveGift').onclick = () => {
-  let message = '题字和颜色已保存';
+  let message = '开场、题字和颜色已保存';
   try { localStorage.setItem(storageKey, currentGift().toString()); }
   catch { message = '浏览器无法保存，请下载动画贺卡'; }
   if (!document.querySelector('[data-shape="tree"].active')) selectShape('tree');
@@ -139,7 +156,7 @@ const local = ['localhost','127.0.0.1','[::1]','0.0.0.0'].includes(location.host
 $('copyGift').hidden = local || location.protocol !== 'https:';
 $('copyGift').onclick = async () => {
   const url = new URL(location.pathname, location.origin);
-  url.hash = giftHash({theme:gift.theme, name:recipient.value.trim()});
+  url.hash = giftHash({...gift, name:recipient.value.trim()});
   try {
     await navigator.clipboard.writeText(url.href);
     showToast('分享链接已复制');

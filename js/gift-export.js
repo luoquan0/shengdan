@@ -5,7 +5,7 @@ const modules = [
   ...['EffectComposer','MaskPass','Pass','RenderPass','ShaderPass','UnrealBloomPass']
     .map(n => `vendor/three/examples/jsm/postprocessing/${n}.js`),
   ...['CopyShader','LuminosityHighPassShader'].map(n => `vendor/three/examples/jsm/shaders/${n}.js`),
-  ...['config','effects','frost','gift-view','santa','scene','shaders'].map(n => `js/${n}.js`),
+  ...['config','effects','frost','aurora','pine','gift-view','santa','scene','shaders'].map(n => `js/${n}.js`),
 ];
 
 async function asset(path) {
@@ -52,7 +52,7 @@ export async function downloadGift(params) {
   const [entries, css, licenses] = await Promise.all([
     Promise.all(modules.map(embedModule)),
     embedStyle(),
-    Promise.all(['LICENSE','assets/yellowtail/LICENSE','assets/ma-shan-zheng/LICENSE']
+    Promise.all(['LICENSE','assets/LICENSE','assets/yellowtail/LICENSE','assets/ma-shan-zheng/LICENSE']
       .map(async path => (await asset(path)).text())),
   ]);
   const importMap = JSON.stringify({ imports: Object.fromEntries(entries) });
