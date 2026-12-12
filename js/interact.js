@@ -3,7 +3,7 @@ import { createStarlightScene } from './scene.js';
 import { createGestureController } from './gestures.js';
 import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish } from './config.js';
 import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js';
-import { createLettering, readGift } from './gift-view.js';
+import { createLettering, giftHash, readGift } from './gift-view.js';
 import { downloadGift } from './gift-export.js';
 
 const $ = (id) => document.getElementById(id);
@@ -139,7 +139,7 @@ const local = ['localhost','127.0.0.1','[::1]','0.0.0.0'].includes(location.host
 $('copyGift').hidden = local || location.protocol !== 'https:';
 $('copyGift').onclick = async () => {
   const url = new URL(location.pathname, location.origin);
-  url.hash = currentGift().toString();
+  url.hash = giftHash({theme:gift.theme, name:recipient.value.trim()});
   try {
     await navigator.clipboard.writeText(url.href);
     showToast('分享链接已复制');

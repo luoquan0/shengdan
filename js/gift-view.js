@@ -1,12 +1,36 @@
 import { createStarlightScene } from './scene.js';
 import { THEMES } from './config.js';
 
+// Keep the dedication out of plain sight without sending it to a server.
+export function giftHash({theme, name}) {
+  const bytes = new TextEncoder().encode(JSON.stringify([theme, name]));
+  const token = btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `#gift=1.${token}`;
+}
+
 export function readGift(data) {
   const params = new URLSearchParams(data);
-  const theme = params.get('gift');
+  let theme = params.get('gift');
+  let name = params.get('to') || '';
+  if (theme?.startsWith('1.')) {
+    try {
+      const token = theme.slice(2);
+      if (!/^[A-Za-z0-9_-]{1,512}$/.test(token)) throw Error('Invalid gift');
+      const binary = atob(token.replace(/-/g, '+').replace(/_/g, '/'));
+      const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+      const pair = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
+      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(v => typeof v === 'string')) {
+        throw Error('Invalid gift');
+      }
+      [theme, name] = pair;
+    } catch {
+      return {theme:'silver', name:''};
+    }
+  }
   return {
     theme: Object.hasOwn(THEMES, theme) ? theme : 'silver',
-    name: (params.get('to') || '').replace(/[\r\n\t]/g, ' ').trim().slice(0, 32),
+    name: name.replace(/[\r\n\t]/g, ' ').trim().slice(0, 32),
   };
 }
 
@@ -37,6 +61,9 @@ export function openGift(data) {
   const write = createLettering();
   function load(value) {
     const gift = readGift(value);
+    if (location.hash.startsWith('#gift=') && new URLSearchParams(value).has('to')) {
+      history.replaceState(history.state, '', giftHash(gift));
+    }
     write(gift.name);
     app.setTheme(gift.theme);
     app.replayIntro();
