@@ -1,4 +1,4 @@
-import { createStarlightScene } from './scene.js?v=20261213-fix-style-api';
+import { createStarlightScene } from './scene.js';
 import { THEMES } from './config.js';
 
 // Keep the dedication out of plain sight without sending it to a server.

@@ -5,14 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Merry Christmas · 星钻圣诞树</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css" />
-  <script type="importmap">
+  <!-- 发布新版时只需更新这里的版本号，入口、依赖和贺卡导出共用同一版。 -->
+  <link id="app-css" rel="stylesheet" href="./style.css?v=20261213.3" />
+  <script>
     {
-      "imports": {
-        "three": "./vendor/three/three.module.js",
-        "three/addons/": "./vendor/three/examples/jsm/",
-        "@mediapipe/tasks-vision": "./vendor/mediapipe/vision_bundle.mjs"
+      const release = new URL(document.getElementById('app-css').href).search;
+      const imports = {
+        'three': './vendor/three/three.module.js',
+        'three/addons/': './vendor/three/examples/jsm/',
+        '@mediapipe/tasks-vision': './vendor/mediapipe/vision_bundle.mjs'
+      };
+      for (const name of [
+        'interact', 'gestures', 'photoStore', 'gift-view', 'gift-export', 'scene',
+        'config', 'shaders', 'effects', 'frost', 'aurora', 'pine', 'santa'
+      ]) {
+        const path = `./js/${name}.js`;
+        imports[path] = path + release;
       }
+      const map = document.createElement('script');
+      map.type = 'importmap';
+      map.textContent = JSON.stringify({ imports });
+      document.head.append(map);
     }
   </script>
 </head>
@@ -192,7 +205,9 @@
     } catch (error) {
       console.error(error);
       const toast = document.getElementById('toast');
-      toast.textContent = '加载失败，请检查网络和浏览器 WebGL 支持后刷新。';
+      toast.textContent = /webgl/i.test(error.message)
+        ? '无法启动 3D 画面，请检查浏览器的 WebGL 支持。'
+        : '圣诞树加载失败，请刷新页面重试。';
       toast.classList.add('show');
     }
   </script>

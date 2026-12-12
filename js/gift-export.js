@@ -1,5 +1,6 @@
 // Only bundle the viewer's module graph. The editor, photo store and camera stay out.
 const root = new URL('../', import.meta.url);
+const release = new URL(import.meta.url).search;
 const modules = [
   'vendor/three/three.module.js',
   ...['EffectComposer','MaskPass','Pass','RenderPass','ShaderPass','UnrealBloomPass']
@@ -9,7 +10,10 @@ const modules = [
 ];
 
 async function asset(path) {
-  const res = await fetch(new URL(path, root));
+  // fetch 不走 import map，打包时也要请求页面当前使用的脚本和样式。
+  const url = new URL(path, root);
+  if (path.startsWith('js/') || path === 'style.css') url.search = release;
+  const res = await fetch(url);
   if (!res.ok) throw Error(path);
   return res;
 }
