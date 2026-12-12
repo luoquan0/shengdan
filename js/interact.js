@@ -3,6 +3,8 @@ import { createStarlightScene } from './scene.js';
 import { createGestureController } from './gestures.js';
 import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish } from './config.js';
 import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js';
+import { createLettering, readGift } from './gift-view.js';
+import { downloadGift } from './gift-export.js';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -77,13 +79,79 @@ function selectShape(shapeKey, label) {
   if (label) showToast(`形态变换：${label}`);
 }
 
-$('themeGroup').addEventListener('click', (e) => {
+const storageKey = 'frost-gift-v1';
+let saved = '';
+try { saved = localStorage.getItem(storageKey) || ''; } catch { /* Private browsing */ }
+const gift = readGift(saved);
+const writeName = createLettering();
+const recipient = $('recipient');
+recipient.value = gift.name;
+writeName(gift.name);
+function chooseTheme(theme) {
+  gift.theme = theme;
+  document.querySelectorAll('#themeGroup .pill').forEach(b => {
+    const active = b.dataset.theme === theme;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  app.setTheme(theme);
+  $('giftUrl').hidden = true;
+}
+chooseTheme(gift.theme);
+$('themeGroup').addEventListener('click', e => {
   const btn = e.target.closest('[data-theme]');
-  if (!btn) return;
-  document.querySelectorAll('#themeGroup .pill').forEach((b) => b.classList.remove('active'));
-  btn.classList.add('active');
-  app.setTheme(btn.dataset.theme);
-  showToast(`已切换星海主题：${btn.textContent}`);
+  if (btn) chooseTheme(btn.dataset.theme);
+});
+recipient.oninput = () => {
+  writeName(recipient.value);
+  $('giftUrl').hidden = true;
+};
+function currentGift() {
+  return new URLSearchParams({gift:gift.theme, to:recipient.value.trim()});
+}
+$('saveGift').onclick = () => {
+  let message = '题字和颜色已保存';
+  try { localStorage.setItem(storageKey, currentGift().toString()); }
+  catch { message = '浏览器无法保存，请下载动画贺卡'; }
+  if (!document.querySelector('[data-shape="tree"].active')) selectShape('tree');
+  setDockOpen(false);
+  showToast(message);
+};
+recipient.onkeydown = e => {
+  if (e.key === 'Enter' && !e.isComposing) $('saveGift').click();
+};
+$('downloadGift').onclick = async () => {
+  const button = $('downloadGift');
+  button.disabled = true;
+  button.textContent = '正在生成…';
+  try {
+    await downloadGift(currentGift());
+    showToast('贺卡已生成，打开 HTML 文件即可播放');
+  } catch (err) {
+    console.error(err);
+    showToast('贺卡生成失败，请检查网络后重试');
+  } finally {
+    button.disabled = false;
+    button.textContent = '下载动画贺卡';
+  }
+};
+const local = ['localhost','127.0.0.1','[::1]','0.0.0.0'].includes(location.hostname);
+$('copyGift').hidden = local || location.protocol !== 'https:';
+$('copyGift').onclick = async () => {
+  const url = new URL(location.pathname, location.origin);
+  url.hash = currentGift().toString();
+  try {
+    await navigator.clipboard.writeText(url.href);
+    showToast('分享链接已复制');
+  } catch {
+    $('giftUrl').value = url.href;
+    $('giftUrl').hidden = false;
+    $('giftUrl').select();
+    showToast('请手动复制选中的链接');
+  }
+};
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#gift=')) location.reload();
 });
 $('shapeGroup').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-shape]');
@@ -124,6 +192,10 @@ $('togglePhotosBtn').addEventListener('click', () => {
 });
 
 function setDockOpen(open) {
+  $('controlDock').inert = !open;
+  $('toggleUiBtn').setAttribute('aria-expanded', String(open));
+  if (open) $('controlDock').scrollTop = 0;
+  else $('toggleUiBtn').focus({preventScroll:true});
   $('controlDock').classList.toggle('ui-hidden', !open);
   $('toggleUiBtn').classList.toggle('hidden-tab', open);
 }
@@ -282,6 +354,10 @@ noteInput.addEventListener('input', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('controlDock').inert && !photoOpen && $('wishModal').hidden) {
+    setDockOpen(false);
+    return;
+  }
   if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
   const k = e.key.toLowerCase();
   if (k === 'h') toggleUi();

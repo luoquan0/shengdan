@@ -21,10 +21,11 @@
 
   <header class="top-header" id="topHeader">
     <span id="greeting">Merry Christmas</span>
+    <span id="dedication" dir="auto" hidden></span>
   </header>
 
   <!-- 右侧可收起极简拉手（默认收起侧边栏，把纯净星空还给画面） -->
-  <button class="dock-tab" id="toggleUiBtn" title="展开或收起控制侧边栏 (H)">✦ 菜单</button>
+  <button class="dock-tab" id="toggleUiBtn" title="圣诞树设置 (H)" aria-expanded="false" aria-controls="controlDock">设置</button>
 
   <!-- 底部极简悬浮微光圆钮 -->
   <nav class="bottom-bar" id="bottomBar" aria-label="快捷控制">
@@ -37,19 +38,30 @@
   </nav>
 
   <!-- 右侧可收起透明侧边抽屉（默认收起） -->
-  <aside class="dock ui-hidden" id="controlDock">
+  <aside class="dock ui-hidden" id="controlDock" inert>
     <div class="dock-head">
-      <span class="dock-title">星海控制台</span>
-      <button class="dock-close" id="closeDockBtn" title="收起侧边栏">收起 ❯</button>
+      <span class="dock-title">圣诞树设置</span>
+      <button class="dock-close" id="closeDockBtn" title="收起设置">收起</button>
     </div>
     <div class="dock-section">
-      <div class="dock-label">星海主题</div>
+      <label class="dock-label" for="recipient">送给谁</label>
+      <input id="recipient" type="text" maxlength="32" dir="auto" placeholder="例如 For Alice 或 致小雪" autocomplete="off" />
+    </div>
+    <div class="dock-section">
+      <div class="dock-label">圣诞树颜色</div>
       <div class="pill-grid" id="themeGroup">
         <button class="pill active" data-theme="silver">星海银钻</button>
         <button class="pill" data-theme="champagne">香槟金钻</button>
         <button class="pill" data-theme="rose">玫瑰粉钻</button>
         <button class="pill" data-theme="emerald">祖母绿夜</button>
       </div>
+    </div>
+    <div class="dock-section gift-actions">
+      <button id="saveGift" class="action-btn">保存并预览</button>
+      <button id="downloadGift" class="action-btn">下载动画贺卡</button>
+      <button id="copyGift" class="action-btn" hidden>复制分享链接</button>
+      <input id="giftUrl" readonly hidden aria-label="分享链接" />
+      <small>分享包含题字和配色，不含本机照片与手记。</small>
     </div>
 
     <div class="dock-section">
@@ -159,7 +171,15 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-  <script type="module" src="./js/interact.js"></script>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module">
+    if (location.hash.startsWith('#gift=')) {
+      document.body.classList.add('gift-view');
+      const { openGift } = await import('./js/gift-view.js');
+      openGift(location.hash.slice(1));
+    } else {
+      await import('./js/interact.js');
+    }
+  </script>
 </body>
 </html>

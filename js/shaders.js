@@ -23,15 +23,15 @@ export const TREE_SAND_VERT = `
     vColor = color;
     vAccent = aAccent;
 
-    float reveal = smoothstep(0., 0.19, uGrow - 0.075 * aBirth);
-    float fold = smoothstep(0.03, 0.65, uGrow - 0.32 * (1.0 - aBirth));
+    float reveal = smoothstep(0., .33, uGrow - .16*(1.-aBirth));
+    float fold = smoothstep(0.08, 0.74, uGrow - 0.25 * (1.0 - aBirth));
     float birthPop = sin(fold * 3.14159);
     vec3 pos = position;
     if (fold < 0.999) {
       float swirl = (1.0 - fold) * 2.65;
       float cs = cos(swirl), sn = sin(swirl);
-      pos.xz = mat2(cs, -sn, sn, cs) * (pos.xz * (1. + (1.-fold)*.27*sin(aPhase)));
-      pos.y += (1.0 - fold) * (1.36*sin(aPhase*4.13) - 0.54);
+      pos.xz = mat2(cs, -sn, sn, cs) * (pos.xz * (1. + (1.-fold)*.41*sin(aPhase)));
+      pos.y += (1.0 - fold) * (1.45*sin(aPhase*4.13) - 0.54);
     }
 
     // 落定瞬间从树顶滑落树底的柔和光波
@@ -41,7 +41,8 @@ export const TREE_SAND_VERT = `
     float twinkle = 0.55 + 0.45 * sin(uTime * (1.8 + aAccent * 2.8) + aPhase);
     float glint = pow(max(0.0, sin(uTime * (2.4 + aAccent * 3.8) + aPhase * 1.7)), 12.0);
     vFlash = clamp(glint * (0.45 + 0.9 * aAccent) + birthPop * 0.65 + sweepBand * 0.75 + uBeat * 0.3, 0.0, 1.25);
-    vAlpha = reveal * (.15 + .53*aAccent + .28*twinkle + .32*vFlash) * (.52 + .41*aHeight);
+    vAlpha = reveal * (.18 + .49*aAccent + .27*twinkle + .26*vFlash)
+      * (.25+.59*aHeight) * (1.-.68*birthPop);
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float baseSz = aSize * (0.85 + 0.29 * twinkle + vFlash * 0.33) * uPixelRatio;
@@ -70,7 +71,7 @@ export const TREE_SAND_FRAG = `
 
     float shape = clamp(core + rays * 0.96, 0.0, 1.0);
     // 柔和淡雅高光钻色（比上版柔化约 20% 饱和度，保持璀璨亮度）
-    vec3 col = mix(vColor, vec3(1.0), clamp(core * 0.24 + vFlash * 0.28, 0.0, 0.58));
+    vec3 col = mix(vColor, vec3(1.0), clamp(core * 0.09 + vFlash * 0.18, 0.0, 0.42));
     col *= (1.04 + 0.38 * vFlash);
     gl_FragColor = vec4(col, shape * vAlpha);
   }

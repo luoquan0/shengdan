@@ -17,7 +17,7 @@ import { createSantaSystem } from './santa.js';
 const TREE_COUNT = 102000;
 const PHOTO_SIZES = [0.64, 0.38, 0.54, 0.42, 0.60, 0.36, 0.48, 0.58, 0.40, 0.46];
 
-const LEAD_END = LAND + 1.74;
+const LEAD_END = LAND + 1.84;
 
 export function createStarlightScene(container, onPhotoClick) {
   const scene = new THREE.Scene();
@@ -55,7 +55,7 @@ export function createStarlightScene(container, onPhotoClick) {
   treeGeo.setAttribute('position', new THREE.BufferAttribute(curPos, 3));
   treeGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TREE_COUNT * 3), 3));
   const treeSizes = Float32Array.from({ length: TREE_COUNT }, (_, i) =>
-    i % 193 === 0 ? 3.5 : 0.73 + Math.random() * 1.06
+    i % 193 === 0 ? 3.5 : .69 + Math.random() * .98
   );
   const treePhases = Float32Array.from({ length: TREE_COUNT }, () => Math.random() * Math.PI * 2);
   treeGeo.setAttribute('aSize', new THREE.BufferAttribute(treeSizes, 1));
@@ -79,7 +79,7 @@ export function createStarlightScene(container, onPhotoClick) {
   let photoMeshes = [];
   let photos = [];
   const loader = new THREE.TextureLoader();
-  const realFrameTex = loader.load('./assets/diamond-frame.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
+  let realFrameTex;
   let photosVisible = true;
   let hiddenPhotoIdx = -1;
 
@@ -101,6 +101,7 @@ export function createStarlightScene(container, onPhotoClick) {
     photos = Array.isArray(newList) ? newList : [];
     const total = photos.length;
     if (!total) return;
+    realFrameTex ??= loader.load('./assets/diamond-frame.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
 
     photos.forEach((item, idx) => {
       const t = total === 1 ? 0.45 : (0.08 + (idx / (total - 1)) * 0.78);
@@ -271,13 +272,17 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const invRootQuat = new THREE.Quaternion();
   const clock = new THREE.Clock();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let spinAngle = 0;
 
   function animate() {
     requestAnimationFrame(animate);
     const delta = clock.getDelta();
+    if(document.hidden) return;
     const dt = Math.min(delta, 0.05);
     const elapsed = clock.elapsedTime;
-    introTime += document.hidden ? 0 : Math.min(delta, 0.4);
+    introTime += Math.min(delta, 0.4);
+    if(reduced.matches) introTime = Math.max(introTime, 10.5);
 
     treeMat.uniforms.uTime.value = elapsed;
     treeMat.uniforms.uBeat.value = ctrl.beat;
@@ -285,18 +290,19 @@ export function createStarlightScene(container, onPhotoClick) {
     treeMat.uniforms.uGrow.value = grow;
     treeMat.uniforms.uSweep.value = 1.2 * grow;
     treePoints.visible = grow > 0;
-    frost.update(introTime,camera.aspect,activeShape==='tree',ctrl.beat);
-    if (introTime >= LAND && !introLandedBurst && activeShape === 'tree') {
+    if (introTime >= LAND && !introLandedBurst && activeShape === 'tree' && !reduced.matches) {
       introLandedBurst = true;
       effects.emitSparkBurst(0, TREE_BASE_Y + TREE_HEIGHT + 1.32, 0, 220, 2.25, 0.5);
     }
 
     // 缓缓优雅自转
-    if (ctrl.autoSpin && introTime > LEAD_END) ctrl.targetRotY += dt * 0.084;
+    if(introTime<=LEAD_END) spinAngle=0;
+    if (ctrl.autoSpin && !reduced.matches && introTime > LEAD_END) spinAngle += dt * .084;
     ctrl.rotY += (ctrl.targetRotY - ctrl.rotY) * 0.08;
     ctrl.rotX += (ctrl.targetRotX - ctrl.rotX) * 0.08;
     ctrl.zoom += (ctrl.targetZoom - ctrl.zoom) * 0.08;
-    root.rotation.set(ctrl.rotX, ctrl.rotY, 0);
+    root.rotation.set(ctrl.rotX, ctrl.rotY+spinAngle, 0);
+    frost.update(reduced.matches?10.5:introTime,camera.aspect,activeShape==='tree',ctrl.beat,spinAngle);
     camera.position.z = ctrl.zoom * Math.max(1, .765/camera.aspect);
     camera.position.y = 1.75 + 0.115*camera.position.z;
     camera.lookAt(0, 1.75, 0);

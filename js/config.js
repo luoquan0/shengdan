@@ -2,7 +2,7 @@
 
 export const TREE_BASE_Y = -5.15;
 export const TREE_HEIGHT = 15.1;
-export const TREE_BASE_R = 6.45;
+export const TREE_BASE_R = 6.95;
 
 export const THEMES = {
   silver: {
@@ -101,7 +101,7 @@ export function buildTreeSandPositions(count) {
   const heights = new Float32Array(count);
   const isAccent = new Float32Array(count);
 
-  const skirts = [0.045, 0.16, 0.28, 0.395, 0.51, 0.62, 0.727, 0.827, 0.914];
+  const skirts = [0.052, 0.166, 0.277, 0.384, 0.49, 0.592, 0.694, 0.794, 0.892];
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
@@ -110,21 +110,24 @@ export function buildTreeSandPositions(count) {
     const rand = Math.random;
     const jitter = () => rand() + rand() + rand() - 1.5;
     angleTree = rand() * Math.PI * 2;
-    if (i < count * 0.39) {
+    if (i < count * .024) {
+      h = .89 + .156 * rand();
+      rTree = (.1 + (1.048-h)*2.8) * Math.sqrt(rand());
+      isAccent[i] = .5 + .42*rand();
+    } else if (i < count * 0.43) {
       // 枝梢的薄雪向外散开，每一层都留出可以透过星光的缝隙。
-      const tier = Math.floor(rand() ** 1.19 * skirts.length);
-      const rim = skirts[tier], branch = rand() ** 0.43;
-      const edge = 0.022 * Math.sin(angleTree * 13 + tier) + 0.048 * Math.cos(angleTree * 7 - tier);
-      h = rim + (1 - branch) * 0.104 + jitter() * 0.015 + edge * 0.14;
-      rTree = TREE_BASE_R * (1 - rim) * (0.52 + branch * 0.49 + edge + jitter() * 0.077);
-      isAccent[i] = 0.76 + 0.24 * rand();
+      const tier = Math.floor(rand() ** 1.04 * skirts.length);
+      const rim = skirts[tier], branch = rand() ** .36;
+      const edge = .026*Math.sin(angleTree*13+tier) + .05*Math.cos(angleTree*7-tier);
+      // 弯曲的积雪枝梢在正面投影时仍能看出分层。
+      h = rim + (1-branch)**2*.105 + jitter()*.016 + edge*.1;
+      rTree = TREE_BASE_R * ((1-rim)*(.43 + branch*.67 + edge) + jitter()*.07);
+      isAccent[i] = .67 + .33 * rand();
     } else {
-      h = 1 - rand() ** 0.64;
-      const column = i % 13 === 0;
-      const lobe = Math.sin(8 * angleTree + h * 11) * 0.064 + Math.sin(h * 54) * 0.043;
-      rTree = column ? (0.12 + rand() * 0.58) * (1 - h)
-        : TREE_BASE_R * (1 - h) * (0.91 * Math.sqrt(rand()) + lobe + jitter() * 0.102);
-      isAccent[i] = column ? 0.04 : 0.12 + 0.47 * rand();
+      h = 1 - rand() ** .73;
+      const lobe = Math.sin(11*angleTree + h*3)*.083 + Math.sin(h*57)*.042;
+      rTree = TREE_BASE_R * (1-h) * (.24+.39*rand()+lobe+jitter()*.18);
+      isAccent[i] = .12 + .47 * rand();
     }
 
     const yTree = TREE_BASE_Y + h * TREE_HEIGHT;
