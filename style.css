@@ -68,7 +68,7 @@ html, body {
   font-size: .69em;
   -webkit-text-stroke: .009em currentColor;
 }
-.gift-view :is(#toggleUiBtn, .dock, .bottom-bar button:not(#replayBtn)) { display:none; }
+.loading :is(#toggleUiBtn, .bottom-bar), .gift-view :is(#toggleUiBtn, .dock, .bottom-bar button:not(#replayBtn)) { display:none; }
 .gift-view .bottom-bar {
   left: 16px; top: 16px; bottom: auto; transform:none;
   padding:0; border:none; background:none;
