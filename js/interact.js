@@ -95,7 +95,6 @@ function chooseStyle(style) {
   });
   app.setStyle(style);
   writeName(recipient.value);
-  $('giftUrl').hidden = true;
 }
 chooseStyle(gift.style);
 $('styleGroup').addEventListener('click', e => {
@@ -103,6 +102,7 @@ $('styleGroup').addEventListener('click', e => {
   if (!btn) return;
   selectShape('tree');
   chooseStyle(btn.dataset.style);
+  rememberGift();
 });
 function chooseTheme(theme) {
   gift.theme = theme;
@@ -112,30 +112,30 @@ function chooseTheme(theme) {
     b.setAttribute('aria-pressed', String(active));
   });
   app.setTheme(theme);
-  $('giftUrl').hidden = true;
 }
 chooseTheme(gift.theme);
 $('themeGroup').addEventListener('click', e => {
   const btn = e.target.closest('[data-theme]');
-  if (btn) chooseTheme(btn.dataset.theme);
+  if (!btn) return;
+  chooseTheme(btn.dataset.theme);
+  rememberGift();
 });
 recipient.oninput = () => {
   writeName(recipient.value);
-  $('giftUrl').hidden = true;
+  rememberGift();
 };
 function currentGift() {
   return new URLSearchParams({gift:gift.theme, to:recipient.value.trim(), style:gift.style});
 }
-$('saveGift').onclick = () => {
-  let message = '开场、题字和颜色已保存';
+function rememberGift() {
+  $('giftUrl').hidden = true;
   try { localStorage.setItem(storageKey, currentGift().toString()); }
-  catch { message = '浏览器无法保存，请下载动画贺卡'; }
+  catch { /* 本地存储不可用时，仍可预览、分享和下载。 */ }
+}
+recipient.onkeydown = e => {
+  if (e.key !== 'Enter' || e.isComposing) return;
   if (!document.querySelector('[data-shape="tree"].active')) selectShape('tree');
   setDockOpen(false);
-  showToast(message);
-};
-recipient.onkeydown = e => {
-  if (e.key === 'Enter' && !e.isComposing) $('saveGift').click();
 };
 $('downloadGift').onclick = async () => {
   const button = $('downloadGift');
