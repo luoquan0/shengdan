@@ -6,7 +6,7 @@
   <title>Merry Christmas · 星钻圣诞树</title>
   <link rel="icon" href="data:,">
   <!-- 发布新版时只需更新这里的版本号，入口、依赖和贺卡导出共用同一版。 -->
-  <link id="app-css" rel="stylesheet" href="./style.css?v=20261213.4" />
+  <link id="app-css" rel="stylesheet" href="./style.css?v=20261213.5" />
   <script>
     {
       const release = new URL(document.getElementById('app-css').href).search;
@@ -79,8 +79,8 @@
     <div class="dock-section gift-actions">
       <button id="downloadGift" class="action-btn">下载动画贺卡</button>
       <button id="copyGift" class="action-btn" hidden>复制分享链接</button>
-      <input id="giftUrl" readonly hidden aria-label="分享链接" />
-      <small>分享包含开场、树型、题字和配色，不含本机照片与手记。</small>
+      <input id="giftUrl" autocomplete="off" readonly hidden aria-label="分享链接" />
+      <small>刷新后恢复默认。贺卡包含开场、树型、题字和配色，不含照片、手记和心愿。</small>
     </div>
 
     <div class="dock-section">
@@ -131,7 +131,7 @@
     <div class="wish-card">
       <h3>写下一颗许愿星</h3>
       <p class="wish-tip">写完点放飞，它会化成一颗碎钻流星盘旋升上树顶绽放。</p>
-      <textarea id="wishInput" rows="3" maxlength="80" placeholder="写下今晚的小心愿…"></textarea>
+      <textarea autocomplete="off" id="wishInput" rows="3" maxlength="80" placeholder="写下今晚的小心愿…"></textarea>
       <div class="wish-actions">
         <button class="ghost-btn" id="wishCancelBtn">取消</button>
         <button class="primary-btn" id="wishSendBtn">放飞到树顶 ★</button>
@@ -156,7 +156,7 @@
           <span class="frame-glint g-r" aria-hidden="true"></span>
           <span class="frame-glint g-br" aria-hidden="true"></span>
         </div>
-        <!-- 背面：满钻雪花相框 + 小猫咪手绘奶油便签纸（自适应内窗，随时敲字自动保存） -->
+        <!-- 背面：满钻雪花相框 + 小猫咪手绘奶油便签纸（自适应内窗，仅本次有效） -->
         <div class="polaroid-face polaroid-back">
           <div class="frame-window back-paper">
             <img class="note-paper-bg" loading="lazy" src="./assets/note-paper.png" alt="" aria-hidden="true" />
@@ -165,9 +165,9 @@
                 <span id="polaroidBackTitle">✦ 回忆 #1 手记</span>
                 <button class="mini-btn" id="flipBackBtn">翻回照片 ↻</button>
               </div>
-              <textarea id="photoNoteInput" placeholder="点这里写下这张照片背后的一句悄悄话，写完自动保存…"></textarea>
+              <textarea autocomplete="off" id="photoNoteInput" placeholder="点这里写下这张照片背后的一句悄悄话…"></textarea>
               <div class="back-foot">
-                <span id="noteSavedTip">写完自动保存</span>
+                <span>刷新后清空</span>
               </div>
             </div>
           </div>

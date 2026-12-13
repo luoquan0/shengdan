@@ -210,24 +210,13 @@ export function buildGalaxySea(count) {
   return { positions, radii, crestWeights, phases };
 }
 
-// 本地手记与心愿持久化
-const NOTE_KEY = 'xinzuan_photo_notes_v1';
-const WISH_KEY = 'xinzuan_wishes_v1';
-
-export function loadPhotoNotes() {
-  try { return JSON.parse(localStorage.getItem(NOTE_KEY) || '{}'); } catch { return {}; }
-}
-export function savePhotoNote(id, text) {
-  const all = loadPhotoNotes();
-  all[id] = text;
-  localStorage.setItem(NOTE_KEY, JSON.stringify(all));
-}
-export function loadWishes() {
-  try { return JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); } catch { return []; }
-}
+// 页面关闭或刷新后，手记和心愿随本次编辑一起释放。
+const notes = Object.create(null);
+const wishes = [];
+export function loadPhotoNotes() { return notes; }
+export function savePhotoNote(id, text) { notes[id] = text; }
+export function loadWishes() { return wishes; }
 export function saveWish(text) {
-  const list = loadWishes();
-  list.unshift({ text, at: new Date().toLocaleDateString('zh-CN') });
-  localStorage.setItem(WISH_KEY, JSON.stringify(list.slice(0, 30)));
-  return list.slice(0, 30);
+  wishes.unshift({ text, at: new Date().toLocaleDateString('zh-CN') });
+  if (wishes.length > 30) wishes.pop();
 }

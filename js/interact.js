@@ -2,8 +2,8 @@
 import { createStarlightScene } from './scene.js';
 import { createGestureController } from './gestures.js';
 import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish } from './config.js';
-import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js';
-import { createLettering, giftHash, readGift } from './gift-view.js';
+import { loadAllPhotos, addUploadedFiles, clearUploadedPhotos } from './photoStore.js';
+import { createLettering, giftHash } from './gift-view.js';
 import { downloadGift } from './gift-export.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,7 +24,7 @@ let photoAnimTimer = null;
 
 const app = createStarlightScene(container, (idx) => openPolaroid(idx));
 
-// 启动时自动加载 photos/ 文件夹 + 浏览器本地导入的回忆照片（空相册也能优雅运行）
+// 启动时自动加载 photos/ 文件夹 + 本次打开页面后导入的回忆照片（空相册也能优雅运行）
 async function syncPhotos(silent = true) {
   const list = await loadAllPhotos();
   app.rebuildPhotos(list);
@@ -35,16 +35,16 @@ async function syncPhotos(silent = true) {
 syncPhotos(true);
 
 $('photoFileInput').addEventListener('change', async (e) => {
-  const added = await saveUploadedFiles(e.target.files);
+  const added = addUploadedFiles(e.target.files);
   e.target.value = '';
   if (!added.length) return;
   await syncPhotos(true);
-  showToast(`已添加 ${added.length} 张照片并保存在本机浏览器 ✦`);
+  showToast(`已添加 ${added.length} 张照片，刷新后清空`);
 });
 
 $('clearPhotosBtn').addEventListener('click', async () => {
   if (photoOpen) closePolaroid();
-  await clearUploadedPhotos();
+  clearUploadedPhotos();
   await syncPhotos(true);
   showToast('已清空网页导入的照片');
 });
@@ -79,14 +79,14 @@ function selectShape(shapeKey, label) {
   if (label) showToast(`形态变换：${label}`);
 }
 
-const storageKey = 'frost-gift-v1';
-let saved = '';
-try { saved = localStorage.getItem(storageKey) || ''; } catch { /* Private browsing */ }
-const gift = readGift(saved);
-if (!saved || !new URLSearchParams(saved).has('style')) gift.style = 'aurora';
+// 只有贺卡入口读取链接里的定制内容。首页始终从默认状态开始。
+const gift = { style: 'aurora', theme: 'silver' };
+window.addEventListener('pageshow', e => {
+  if (e.persisted) location.reload();
+});
 const writeName = createLettering();
 const recipient = $('recipient');
-recipient.value = gift.name;
+recipient.value = '';
 function chooseStyle(style) {
   gift.style = style;
   document.querySelectorAll('#styleGroup .pill').forEach(b => {
@@ -102,7 +102,7 @@ $('styleGroup').addEventListener('click', e => {
   if (!btn) return;
   selectShape('tree');
   chooseStyle(btn.dataset.style);
-  rememberGift();
+  $('giftUrl').hidden = true;
 });
 function chooseTheme(theme) {
   gift.theme = theme;
@@ -118,19 +118,14 @@ $('themeGroup').addEventListener('click', e => {
   const btn = e.target.closest('[data-theme]');
   if (!btn) return;
   chooseTheme(btn.dataset.theme);
-  rememberGift();
+  $('giftUrl').hidden = true;
 });
 recipient.oninput = () => {
   writeName(recipient.value);
-  rememberGift();
+  $('giftUrl').hidden = true;
 };
 function currentGift() {
   return new URLSearchParams({gift:gift.theme, to:recipient.value.trim(), style:gift.style});
-}
-function rememberGift() {
-  $('giftUrl').hidden = true;
-  try { localStorage.setItem(storageKey, currentGift().toString()); }
-  catch { /* 本地存储不可用时，仍可预览、分享和下载。 */ }
 }
 recipient.onkeydown = e => {
   if (e.key !== 'Enter' || e.isComposing) return;
@@ -254,7 +249,6 @@ function fillPolaroidContent(idx) {
   $('polaroidBackTitle').textContent = `✦ ${item.title} 手记`;
   const notes = loadPhotoNotes();
   noteInput.value = notes[item.id] || '';
-  $('noteSavedTip').textContent = notes[item.id] ? '已从本机读取 ✓' : '写完自动保存在本机';
   refreshNotePreview(item.id);
 }
 
@@ -366,7 +360,6 @@ noteInput.addEventListener('input', () => {
   if (currentPhotoIdx < 0) return;
   const item = app.photos[currentPhotoIdx];
   savePhotoNote(item.id, noteInput.value);
-  $('noteSavedTip').textContent = '已自动保存 ✓';
   refreshNotePreview(item.id);
 });
 
